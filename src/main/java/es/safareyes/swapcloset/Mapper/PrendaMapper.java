@@ -5,71 +5,39 @@ import es.safareyes.swapcloset.dto.Request.PrendaCrearRequest;
 import es.safareyes.swapcloset.dto.Request.PrendaActualizarRequest;
 import es.safareyes.swapcloset.dto.Response.PrendaResponse;
 
+import org.mapstruct.*;
+
+import java.util.List;
+
+@Mapper(componentModel = "spring")
 public interface PrendaMapper {
 
-    static Prenda toEntity(PrendaCrearRequest request) {
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "perfil", ignore = true)
+    @Mapping(target = "categoria", ignore = true)
+    @Mapping(target = "estadoPrenda", ignore = true)
+    @Mapping(target = "fechaPublicacion", ignore = true)
+    @Mapping(target = "fotos", ignore = true)
+    Prenda toEntity(PrendaCrearRequest request);
 
-        Prenda prenda = new Prenda();
+    @Mapping(target = "idPerfil", source = "perfil.id")
+    @Mapping(target = "idCategoria", source = "categoria.id")
+    PrendaResponse toResponse(Prenda prenda);
 
-        prenda.setTitulo(request.titulo());
-        prenda.setDescripcion(request.descripcion());
-        prenda.setMarca(request.marca());
-        prenda.setTalla(request.talla());
-        prenda.setEstadoConservacion(request.estadoConservacion());
-        prenda.setPermitePrestamo(request.permitePrestamo());
-        prenda.setPermiteIntercambio(request.permiteIntercambio());
+    List<PrendaResponse> toResponseList(List<Prenda> prendas);
 
-        return prenda;
-    }
-
-    static PrendaResponse toResponse(Prenda prenda) {
-
-        return new PrendaResponse(
-                prenda.getId(),
-                prenda.getPerfil().getId(),
-                prenda.getCategoria().getId(),
-                prenda.getTitulo(),
-                prenda.getDescripcion(),
-                prenda.getMarca(),
-                prenda.getTalla(),
-                prenda.getEstadoConservacion(),
-                prenda.getEstadoPrenda(),
-                prenda.getPermitePrestamo(),
-                prenda.getPermiteIntercambio(),
-                prenda.getFechaPublicacion()
-        );
-    }
-
-    static void actualizar(
+    @BeanMapping(
+            nullValuePropertyMappingStrategy =
+                    NullValuePropertyMappingStrategy.IGNORE
+    )
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "perfil", ignore = true)
+    @Mapping(target = "categoria", ignore = true)
+    @Mapping(target = "estadoPrenda", ignore = true)
+    @Mapping(target = "fechaPublicacion", ignore = true)
+    @Mapping(target = "fotos", ignore = true)
+    void actualizar(
             PrendaActualizarRequest request,
-            Prenda prenda) {
-
-        if (request.titulo() != null) {
-            prenda.setTitulo(request.titulo());
-        }
-
-        if (request.descripcion() != null) {
-            prenda.setDescripcion(request.descripcion());
-        }
-
-        if (request.marca() != null) {
-            prenda.setMarca(request.marca());
-        }
-
-        if (request.talla() != null) {
-            prenda.setTalla(request.talla());
-        }
-
-        if (request.estadoConservacion() != null) {
-            prenda.setEstadoConservacion(request.estadoConservacion());
-        }
-
-        if (request.permitePrestamo() != null) {
-            prenda.setPermitePrestamo(request.permitePrestamo());
-        }
-
-        if (request.permiteIntercambio() != null) {
-            prenda.setPermiteIntercambio(request.permiteIntercambio());
-        }
-    }
+            @MappingTarget Prenda prenda
+    );
 }

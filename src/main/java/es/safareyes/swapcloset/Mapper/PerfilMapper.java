@@ -5,68 +5,41 @@ import es.safareyes.swapcloset.Modelos.Perfil;
 import es.safareyes.swapcloset.dto.Request.PerfilActualizarRequest;
 import es.safareyes.swapcloset.dto.Response.PerfilResponse;
 
-import java.util.Set;
-import java.util.stream.Collectors;
+import org.mapstruct.*;
 
+import java.util.List;
+import java.util.Set;
+
+@Mapper(componentModel = "spring")
 public interface PerfilMapper {
 
-    static PerfilResponse toResponse(Perfil perfil) {
+    @Mapping(target = "username", source = "usuario.username")
+    PerfilResponse toResponse(Perfil perfil);
 
-        Set<String> estilos = perfil.getEstilos()
-                .stream()
-                .map(Estilos::getNombre)
-                .collect(Collectors.toSet());
+    List<PerfilResponse> toResponseList(List<Perfil> perfiles);
 
-        return new PerfilResponse(
-                perfil.getId(),
-                perfil.getUsuario().getUsername(),
-                perfil.getNombre(),
-                perfil.getApellido1(),
-                perfil.getApellido2(),
-                perfil.getBiografia(),
-                perfil.getCiudad(),
-                perfil.getEmail(),
-                perfil.getTallaCamiseta(),
-                perfil.getTallaPantalon(),
-                perfil.getTallaZapatos(),
-                estilos
-        );
+    default String estiloToString(Estilos estilo) {
+        if (estilo == null) {
+            return null;
+        }
+        return estilo.getNombre();
     }
 
-    static void actualizar(
+    Set<String> estilosToString(Set<Estilos> estilos);
+
+    @BeanMapping(
+            nullValuePropertyMappingStrategy =
+                    NullValuePropertyMappingStrategy.IGNORE
+    )
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "usuario", ignore = true)
+    @Mapping(target = "email", ignore = true)
+    @Mapping(target = "fechaNacimiento", ignore = true)
+    @Mapping(target = "creadoEn", ignore = true)
+    @Mapping(target = "actualizadoEn", ignore = true)
+    @Mapping(target = "estilos", ignore = true)
+    void actualizar(
             PerfilActualizarRequest request,
-            Perfil perfil) {
-
-        if (request.nombre() != null) {
-            perfil.setNombre(request.nombre());
-        }
-
-        if (request.apellido1() != null) {
-            perfil.setApellido1(request.apellido1());
-        }
-
-        if (request.apellido2() != null) {
-            perfil.setApellido2(request.apellido2());
-        }
-
-        if (request.biografia() != null) {
-            perfil.setBiografia(request.biografia());
-        }
-
-        if (request.ciudad() != null) {
-            perfil.setCiudad(request.ciudad());
-        }
-
-        if (request.tallaCamiseta() != null) {
-            perfil.setTallaCamiseta(request.tallaCamiseta());
-        }
-
-        if (request.tallaPantalon() != null) {
-            perfil.setTallaPantalon(request.tallaPantalon());
-        }
-
-        if (request.tallaZapatos() != null) {
-            perfil.setTallaZapatos(request.tallaZapatos());
-        }
-    }
+            @MappingTarget Perfil perfil
+    );
 }

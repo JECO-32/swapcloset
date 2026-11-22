@@ -3,20 +3,18 @@ package es.safareyes.swapcloset.Mapper;
 import es.safareyes.swapcloset.Modelos.Mensajes;
 import es.safareyes.swapcloset.dto.Response.MensajeResponse;
 
+import org.mapstruct.*;
+
+import java.util.List;
+
+@Mapper(componentModel = "spring")
 public interface MensajeMapper {
 
-    static MensajeResponse toResponse(Mensajes mensaje) {
+    @Mapping(target = "idSolicitud", source = "solicitud.id")
+    @Mapping(target = "idAutor", source = "autor.id")
+    MensajeResponse toResponse(Mensajes mensaje);
 
-        if (mensaje == null) {
-            return null;
-        }
-
-        return new MensajeResponse(
-                mensaje.getId(),
-                mensaje.getSolicitud().getId(),
-                mensaje.getAutor().getId(),
-                mensaje.getContenido(),
-                mensaje.getEnviadoEn()
-        );
-    }
+    List<MensajeResponse> toResponseList(
+            List<Mensajes> mensajes
+    );
 }
