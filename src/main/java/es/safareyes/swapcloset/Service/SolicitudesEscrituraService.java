@@ -1,3 +1,4 @@
+
 package es.safareyes.swapcloset.Service;
 
 import es.safareyes.swapcloset.Mapper.SolicitudMapper;
@@ -26,6 +27,7 @@ public class SolicitudesEscrituraService {
     private final SolicitudesRepository solicitudesRepository;
     private final PerfilRepository perfilRepository;
     private final PrendaRepository prendaRepository;
+    private final SolicitudMapper solicitudMapper;
 
     @Transactional
     public SolicitudResponse crear(
@@ -56,6 +58,7 @@ public class SolicitudesEscrituraService {
                         perfilId,
                         solicitada.getId(),
                         EstadoSolicitud.PENDIENTE)) {
+
             throw new ConflictoException(
                     "Ya tienes una solicitud pendiente");
         }
@@ -79,7 +82,8 @@ public class SolicitudesEscrituraService {
                         "Un intercambio no necesita fechas de prestamo");
             }
 
-            ofrecida = prendaRepository.findById(request.idPrendaOfrecida())
+            ofrecida = prendaRepository
+                    .findById(request.idPrendaOfrecida())
                     .orElseThrow(() -> new RecursoNoEncontradoException(
                             "No existe la prenda ofrecida"));
 
@@ -91,6 +95,11 @@ public class SolicitudesEscrituraService {
             if (ofrecida.getEstadoPrenda() != EstadoPrenda.DISPONIBLE) {
                 throw new ReglaNegocioException(
                         "La prenda ofrecida no esta disponible");
+            }
+
+            if (!Boolean.TRUE.equals(ofrecida.getPermiteIntercambio())) {
+                throw new ReglaNegocioException(
+                        "La prenda ofrecida no permite intercambios");
             }
 
         } else if (request.tipoSolicitud() == TipoSolicitud.PRESTAMO) {
@@ -105,7 +114,11 @@ public class SolicitudesEscrituraService {
                         "Un prestamo no debe incluir prenda ofrecida");
             }
 
-            validarPrestamo(perfilId, request.fechaInicio(), request.fechaFin());
+            validarPrestamo(
+                    perfilId,
+                    request.fechaInicio(),
+                    request.fechaFin()
+            );
 
         } else {
             throw new ReglaNegocioException(
@@ -122,9 +135,11 @@ public class SolicitudesEscrituraService {
                 .fechaFin(request.fechaFin())
                 .build();
 
-        Solicitudes guardada = solicitudesRepository.save(solicitud);
+        Solicitudes guardada = solicitudesRepository.saveAndFlush(solicitud);
 
-        return SolicitudMapper.toResponse(guardada);
+        log.info("Solicitud {} creada", guardada.getId());
+
+        return solicitudMapper.toResponse(guardada);
     }
 
     @Transactional
@@ -136,6 +151,11 @@ public class SolicitudesEscrituraService {
         Solicitudes solicitud = solicitudesRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe la solicitud"));
+
+        if (!perfilRepository.existsById(perfilId)) {
+            throw new RecursoNoEncontradoException(
+                    "No existe el perfil");
+        }
 
         EstadoSolicitud actual = solicitud.getEstado();
         EstadoSolicitud nuevo = request.estado();
@@ -149,28 +169,40 @@ public class SolicitudesEscrituraService {
         if (nuevo == EstadoSolicitud.ACEPTADA
                 || nuevo == EstadoSolicitud.RECHAZADA) {
 
-            validar(actual == EstadoSolicitud.PENDIENTE,
-                    "La solicitud no esta pendiente");
+            validar(
+                    actual == EstadoSolicitud.PENDIENTE,
+                    "La solicitud no esta pendiente"
+            );
 
-            validar(propietario,
-                    "Solo el propietario puede responder");
+            validar(
+                    propietario,
+                    "Solo el propietario puede responder"
+            );
 
         } else if (nuevo == EstadoSolicitud.CANCELADA) {
 
-            validar(actual == EstadoSolicitud.PENDIENTE,
-                    "Solo puedes cancelar solicitudes pendientes");
+            validar(
+                    actual == EstadoSolicitud.PENDIENTE,
+                    "Solo puedes cancelar solicitudes pendientes"
+            );
 
-            validar(solicitante,
-                    "Solo el solicitante puede cancelar");
+            validar(
+                    solicitante,
+                    "Solo el solicitante puede cancelar"
+            );
 
         } else if (nuevo == EstadoSolicitud.FINALIZADA) {
 
-            validar(actual == EstadoSolicitud.ACEPTADA
+            validar(
+                    actual == EstadoSolicitud.ACEPTADA
                             || actual == EstadoSolicitud.RETRASADA,
-                    "La solicitud no se puede finalizar");
+                    "La solicitud no se puede finalizar"
+            );
 
-            validar(propietario,
-                    "Solo el propietario puede finalizar");
+            validar(
+                    propietario,
+                    "Solo el propietario puede finalizar"
+            );
 
         } else {
             throw new ReglaNegocioException(
@@ -194,6 +226,7 @@ public class SolicitudesEscrituraService {
 
                 if (ofrecida == null
                         || ofrecida.getEstadoPrenda() != EstadoPrenda.DISPONIBLE) {
+
                     throw new ConflictoException(
                             "La prenda ofrecida ya no esta disponible");
                 }
@@ -203,8 +236,13 @@ public class SolicitudesEscrituraService {
 
                 pedida.setEstadoPrenda(EstadoPrenda.RESERVADA);
 
-            } else {
+            } else if (solicitud.getTipoSolicitud() == TipoSolicitud.PRESTAMO) {
+
                 pedida.setEstadoPrenda(EstadoPrenda.PRESTADA);
+
+            } else {
+                throw new ReglaNegocioException(
+                        "Tipo de solicitud no valido");
             }
 
             solicitud.setEstado(EstadoSolicitud.ACEPTADA);
@@ -241,6 +279,11 @@ public class SolicitudesEscrituraService {
 
                 ofrecida.setEstadoPrenda(EstadoPrenda.DISPONIBLE);
                 prendaRepository.save(ofrecida);
+
+            } else if (solicitud.getTipoSolicitud() != TipoSolicitud.PRESTAMO) {
+
+                throw new ReglaNegocioException(
+                        "Tipo de solicitud no valido");
             }
 
             pedida.setEstadoPrenda(EstadoPrenda.DISPONIBLE);
@@ -255,11 +298,11 @@ public class SolicitudesEscrituraService {
             solicitud.setFechaRespuesta(ahora);
         }
 
-        Solicitudes guardada = solicitudesRepository.save(solicitud);
+        Solicitudes guardada = solicitudesRepository.saveAndFlush(solicitud);
 
         log.info("Solicitud {} pasa de {} a {}", id, actual, nuevo);
 
-        return SolicitudMapper.toResponse(guardada);
+        return solicitudMapper.toResponse(guardada);
     }
 
     private void validarPrestamo(
@@ -291,7 +334,10 @@ public class SolicitudesEscrituraService {
                 .countBySolicitanteIdAndTipoSolicitudAndEstadoIn(
                         perfilId,
                         TipoSolicitud.PRESTAMO,
-                        List.of(EstadoSolicitud.ACEPTADA, EstadoSolicitud.RETRASADA)
+                        List.of(
+                                EstadoSolicitud.ACEPTADA,
+                                EstadoSolicitud.RETRASADA
+                        )
                 );
 
         if (activos >= 3) {
@@ -301,6 +347,7 @@ public class SolicitudesEscrituraService {
     }
 
     private void validar(boolean condicion, String mensaje) {
+
         if (!condicion) {
             throw new ReglaNegocioException(mensaje);
         }

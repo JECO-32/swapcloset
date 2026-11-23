@@ -1,3 +1,4 @@
+
 package es.safareyes.swapcloset.Controller;
 
 import es.safareyes.swapcloset.Service.PrendaEscrituraService;
@@ -38,7 +39,8 @@ public class PrendaEscrituraController {
             @Valid @RequestBody PrendaActualizarRequest request) {
 
         return ResponseEntity.ok(
-                service.actualizar(id, perfilId, request));
+                service.actualizar(id, perfilId, request)
+        );
     }
 
     @DeleteMapping("/{id}")

@@ -1,3 +1,4 @@
+
 package es.safareyes.swapcloset.Service;
 
 import es.safareyes.swapcloset.Mapper.PrendaMapper;
@@ -22,30 +23,38 @@ public class PrendaEscrituraService {
     private final PerfilRepository perfilRepository;
     private final CategoriaRepository categoriaRepository;
     private final SolicitudesRepository solicitudesRepository;
+    private final PrendaMapper prendaMapper;
 
     @Transactional
-    public PrendaResponse crear(Integer perfilId, PrendaCrearRequest request) {
+    public PrendaResponse crear(
+            Integer perfilId,
+            PrendaCrearRequest request) {
 
         Perfil perfil = perfilRepository.findById(perfilId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe el perfil " + perfilId));
 
-        Categoria categoria = categoriaRepository.findById(request.idCategoria())
+        Categoria categoria = categoriaRepository
+                .findById(request.idCategoria())
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe la categoria " + request.idCategoria()));
 
-        validarModalidad(request.permitePrestamo(), request.permiteIntercambio());
+        validarModalidad(
+                request.permitePrestamo(),
+                request.permiteIntercambio()
+        );
 
-        Prenda prenda = PrendaMapper.toEntity(request);
+        Prenda prenda = prendaMapper.toEntity(request);
+
         prenda.setPerfil(perfil);
         prenda.setCategoria(categoria);
         prenda.setEstadoPrenda(EstadoPrenda.BORRADOR);
 
-        Prenda guardada = prendaRepository.save(prenda);
+        Prenda guardada = prendaRepository.saveAndFlush(prenda);
 
-        log.info("Prenda {} creada", guardada.getId());
+        log.info("Prenda {} creada en borrador", guardada.getId());
 
-        return PrendaMapper.toResponse(guardada);
+        return prendaMapper.toResponse(guardada);
     }
 
     @Transactional
@@ -56,39 +65,41 @@ public class PrendaEscrituraService {
 
         Prenda prenda = buscarPropia(id, perfilId);
 
-        if (prenda.getEstadoPrenda() == EstadoPrenda.RETIRADA) {
-            throw new ReglaNegocioException("La prenda esta retirada");
-        }
-
-        if (prenda.getEstadoPrenda() == EstadoPrenda.RESERVADA
+        if (prenda.getEstadoPrenda() == EstadoPrenda.RETIRADA
+                || prenda.getEstadoPrenda() == EstadoPrenda.RESERVADA
                 || prenda.getEstadoPrenda() == EstadoPrenda.PRESTADA) {
+
             throw new ReglaNegocioException(
-                    "No puedes modificar una prenda reservada o prestada");
+                    "No puedes modificar una prenda retirada o con operaciones activas");
         }
 
-        Boolean prestamo = request.permitePrestamo() != null
-                ? request.permitePrestamo()
-                : prenda.getPermitePrestamo();
+        Boolean prestamo = request.permitePrestamo() == null
+                ? prenda.getPermitePrestamo()
+                : request.permitePrestamo();
 
-        Boolean intercambio = request.permiteIntercambio() != null
-                ? request.permiteIntercambio()
-                : prenda.getPermiteIntercambio();
+        Boolean intercambio = request.permiteIntercambio() == null
+                ? prenda.getPermiteIntercambio()
+                : request.permiteIntercambio();
 
         validarModalidad(prestamo, intercambio);
 
         if (request.idCategoria() != null) {
+
             Categoria categoria = categoriaRepository
                     .findById(request.idCategoria())
                     .orElseThrow(() -> new RecursoNoEncontradoException(
                             "No existe la categoria"));
+
             prenda.setCategoria(categoria);
         }
 
-        PrendaMapper.actualizar(request, prenda);
+        prendaMapper.actualizar(request, prenda);
 
         Prenda guardada = prendaRepository.save(prenda);
 
-        return PrendaMapper.toResponse(guardada);
+        log.info("Prenda {} actualizada", id);
+
+        return prendaMapper.toResponse(guardada);
     }
 
     @Transactional
@@ -98,11 +109,19 @@ public class PrendaEscrituraService {
 
         if (prenda.getEstadoPrenda() == EstadoPrenda.RESERVADA
                 || prenda.getEstadoPrenda() == EstadoPrenda.PRESTADA) {
+
             throw new ReglaNegocioException(
                     "No puedes retirar una prenda con operaciones activas");
         }
 
+        if (prenda.getEstadoPrenda() == EstadoPrenda.RETIRADA) {
+
+            throw new ConflictoException(
+                    "La prenda ya esta retirada");
+        }
+
         prenda.setEstadoPrenda(EstadoPrenda.RETIRADA);
+
         prendaRepository.save(prenda);
 
         solicitudesRepository.cancelarPendientesDePrenda(
@@ -110,6 +129,8 @@ public class PrendaEscrituraService {
                 EstadoSolicitud.PENDIENTE,
                 EstadoSolicitud.CANCELADA
         );
+
+        log.info("Prenda {} retirada", id);
     }
 
     private Prenda buscarPropia(Integer id, Integer perfilId) {
@@ -119,6 +140,7 @@ public class PrendaEscrituraService {
                         "No existe la prenda " + id));
 
         if (!prenda.getPerfil().getId().equals(perfilId)) {
+
             throw new ReglaNegocioException(
                     "Solo puedes modificar tus propias prendas");
         }
@@ -126,10 +148,13 @@ public class PrendaEscrituraService {
         return prenda;
     }
 
-    private void validarModalidad(Boolean prestamo, Boolean intercambio) {
+    private void validarModalidad(
+            Boolean prestamo,
+            Boolean intercambio) {
 
         if (!Boolean.TRUE.equals(prestamo)
                 && !Boolean.TRUE.equals(intercambio)) {
+
             throw new ReglaNegocioException(
                     "Debes permitir prestamo o intercambio");
         }

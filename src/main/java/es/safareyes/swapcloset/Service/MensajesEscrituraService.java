@@ -1,3 +1,4 @@
+
 package es.safareyes.swapcloset.Service;
 
 import es.safareyes.swapcloset.Mapper.MensajeMapper;
@@ -23,6 +24,7 @@ public class MensajesEscrituraService {
     private final SolicitudesRepository solicitudesRepository;
     private final PerfilRepository perfilRepository;
     private final MensajesRepository mensajesRepository;
+    private final MensajeMapper mensajeMapper;
 
     @Transactional
     public MensajeResponse enviar(
@@ -61,6 +63,7 @@ public class MensajesEscrituraService {
                 EstadoSolicitud.CANCELADA,
                 EstadoSolicitud.CADUCADA
         ).contains(solicitud.getEstado())) {
+
             throw new ReglaNegocioException(
                     "No puedes escribir en esta solicitud");
         }
@@ -71,10 +74,10 @@ public class MensajesEscrituraService {
                 .contenido(request.contenido())
                 .build();
 
-        Mensajes guardado = mensajesRepository.save(mensaje);
+        Mensajes guardado = mensajesRepository.saveAndFlush(mensaje);
 
         log.info("Mensaje {} enviado", guardado.getId());
 
-        return MensajeMapper.toResponse(guardado);
+        return mensajeMapper.toResponse(guardado);
     }
 }

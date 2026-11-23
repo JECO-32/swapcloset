@@ -21,6 +21,7 @@ public class ValoracionesEscrituraService {
     private final SolicitudesRepository solicitudesRepository;
     private final PerfilRepository perfilRepository;
     private final ValoracionesRepository valoracionesRepository;
+    private final ValoracionMapper valoracionMapper;
 
     @Transactional
     public ValoracionResponse valorar(
@@ -43,6 +44,7 @@ public class ValoracionesEscrituraService {
 
         if (valoracionesRepository.existsBySolicitudIdAndAutorId(
                 solicitudId, perfilId)) {
+
             throw new ConflictoException(
                     "Ya has valorado esta solicitud");
         }
@@ -73,9 +75,13 @@ public class ValoracionesEscrituraService {
         Perfil valorado;
 
         if (solicitante.getId().equals(perfilId)) {
+
             valorado = otraPersona;
+
         } else if (otraPersona.getId().equals(perfilId)) {
+
             valorado = solicitante;
+
         } else {
             throw new ReglaNegocioException(
                     "No participas en esta solicitud");
@@ -94,10 +100,11 @@ public class ValoracionesEscrituraService {
                 .comentario(request.comentario())
                 .build();
 
-        Valoraciones guardada = valoracionesRepository.save(valoracion);
+        Valoraciones guardada = valoracionesRepository
+                .saveAndFlush(valoracion);
 
         log.info("Valoracion {} creada", guardada.getId());
 
-        return ValoracionMapper.toResponse(guardada);
+        return valoracionMapper.toResponse(guardada);
     }
 }

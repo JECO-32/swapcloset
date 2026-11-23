@@ -1,6 +1,7 @@
 package es.safareyes.swapcloset.Service;
 
-import es.safareyes.swapcloset.Mapper.*;
+import es.safareyes.swapcloset.Mapper.MensajeMapper;
+import es.safareyes.swapcloset.Mapper.SolicitudMapper;
 import es.safareyes.swapcloset.Modelos.*;
 import es.safareyes.swapcloset.dto.Response.*;
 import es.safareyes.swapcloset.exception.*;
@@ -20,6 +21,8 @@ public class SolicitudesConsultaService {
     private final SolicitudesRepository solicitudesRepository;
     private final MensajesRepository mensajesRepository;
     private final PerfilRepository perfilRepository;
+    private final SolicitudMapper solicitudMapper;
+    private final MensajeMapper mensajeMapper;
 
     @Transactional(readOnly = true)
     public Page<SolicitudResponse> bandeja(
@@ -55,7 +58,7 @@ public class SolicitudesConsultaService {
                     "La bandeja debe ser enviadas o recibidas");
         }
 
-        return resultado.map(SolicitudMapper::toResponse);
+        return resultado.map(solicitudMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -94,8 +97,7 @@ public class SolicitudesConsultaService {
 
         return mensajesRepository
                 .findBySolicitudIdOrderByEnviadoEnAsc(
-                        solicitudId, pageable
-                )
-                .map(MensajeMapper::toResponse);
+                        solicitudId, pageable)
+                .map(mensajeMapper::toResponse);
     }
 }

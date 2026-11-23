@@ -1,3 +1,4 @@
+
 package es.safareyes.swapcloset.Service;
 
 import es.safareyes.swapcloset.Mapper.PrendaMapper;
@@ -28,6 +29,7 @@ public class PrendaConsultaService {
     private final PrendaRepository prendaRepository;
     private final CategoriaRepository categoriaRepository;
     private final ValoracionesRepository valoracionesRepository;
+    private final PrendaMapper prendaMapper;
 
     @Transactional(readOnly = true)
     public Page<PrendaResponse> buscar(
@@ -45,26 +47,28 @@ public class PrendaConsultaService {
             List<Predicate> condiciones = new ArrayList<>();
 
             condiciones.add(cb.equal(
-                    root.get("estadoPrenda"), EstadoPrenda.DISPONIBLE
+                    root.get("estadoPrenda"),
+                    EstadoPrenda.DISPONIBLE
             ));
 
             if (idCategoria != null) {
                 condiciones.add(cb.equal(
-                        root.get("categoria").get("id"), idCategoria
+                        root.get("categoria").get("id"),
+                        idCategoria
                 ));
             }
 
             if (talla != null && !talla.isBlank()) {
                 condiciones.add(cb.equal(
                         cb.lower(root.get("talla")),
-                        talla.toLowerCase()
+                        talla.trim().toLowerCase()
                 ));
             }
 
             if (marca != null && !marca.isBlank()) {
                 condiciones.add(cb.like(
                         cb.lower(root.get("marca")),
-                        "%" + marca.toLowerCase() + "%"
+                        "%" + marca.trim().toLowerCase() + "%"
                 ));
             }
 
@@ -77,23 +81,31 @@ public class PrendaConsultaService {
 
             if (permitePrestamo != null) {
                 condiciones.add(cb.equal(
-                        root.get("permitePrestamo"), permitePrestamo
+                        root.get("permitePrestamo"),
+                        permitePrestamo
                 ));
             }
 
             if (permiteIntercambio != null) {
                 condiciones.add(cb.equal(
-                        root.get("permiteIntercambio"), permiteIntercambio
+                        root.get("permiteIntercambio"),
+                        permiteIntercambio
                 ));
             }
 
             if (texto != null && !texto.isBlank()) {
 
-                String busqueda = "%" + texto.toLowerCase() + "%";
+                String busqueda = "%" + texto.trim().toLowerCase() + "%";
 
                 condiciones.add(cb.or(
-                        cb.like(cb.lower(root.get("titulo")), busqueda),
-                        cb.like(cb.lower(root.get("descripcion")), busqueda)
+                        cb.like(
+                                cb.lower(root.get("titulo")),
+                                busqueda
+                        ),
+                        cb.like(
+                                cb.lower(root.get("descripcion")),
+                                busqueda
+                        )
                 ));
             }
 
@@ -103,11 +115,16 @@ public class PrendaConsultaService {
         Pageable paginacion = PageRequest.of(
                 pageable.getPageNumber(),
                 Math.min(Math.max(pageable.getPageSize(), 1), 100),
-                pageable.getSort()
+                pageable.getSort().isSorted()
+                        ? pageable.getSort()
+                        : Sort.by(
+                        Sort.Direction.DESC,
+                        "fechaPublicacion"
+                )
         );
 
         return prendaRepository.findAll(filtros, paginacion)
-                .map(PrendaMapper::toResponse);
+                .map(prendaMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -115,11 +132,13 @@ public class PrendaConsultaService {
 
         Prenda prenda = prendaRepository.findConRelacionesById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "No existe la prenda " + id));
+                        "No existe la prenda " + id
+                ));
 
         if (prenda.getEstadoPrenda() != EstadoPrenda.DISPONIBLE) {
             throw new RecursoNoEncontradoException(
-                    "La prenda no esta publicada");
+                    "La prenda no esta publicada"
+            );
         }
 
         Perfil propietario = prenda.getPerfil();
@@ -145,7 +164,9 @@ public class PrendaConsultaService {
                 .stream()
                 .sorted(Comparator.comparing(
                         Foto::getOrden,
-                        Comparator.nullsLast(Comparator.naturalOrder())
+                        Comparator.nullsLast(
+                                Comparator.naturalOrder()
+                        )
                 ))
                 .map(foto -> new FotoResponse(
                         foto.getId(),
@@ -157,7 +178,7 @@ public class PrendaConsultaService {
                 .toList();
 
         return new PrendaDetalleResponse(
-                PrendaMapper.toResponse(prenda),
+                prendaMapper.toResponse(prenda),
                 propietarioResponse,
                 fotos
         );
