@@ -3,7 +3,8 @@ package es.safareyes.swapcloset.dto.Request;
 import jakarta.validation.constraints.*;
 
 public record MensajeCrearRequest(
-        @NotBlank
-        @Size(min = 1, max = 1000)
+        @NotBlank(message = "El mensaje es obligatorio")
+        @Size(max = 1000, message = "Máximo 1000 caracteres")
         String contenido
+
 ) {}

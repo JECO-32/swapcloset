@@ -1,4 +1,3 @@
-
 package es.safareyes.swapcloset.Service;
 
 import es.safareyes.swapcloset.Mapper.SolicitudMapper;

@@ -1,11 +1,13 @@
 package es.safareyes.swapcloset.Service;
 
 import es.safareyes.swapcloset.Mapper.PerfilMapper;
-import es.safareyes.swapcloset.Modelos.*;
+import es.safareyes.swapcloset.Modelos.Perfil;
+import es.safareyes.swapcloset.Modelos.Estilos;
 import es.safareyes.swapcloset.dto.Request.PerfilActualizarRequest;
 import es.safareyes.swapcloset.dto.Response.PerfilResponse;
-import es.safareyes.swapcloset.exception.*;
-import es.safareyes.swapcloset.repositorios.*;
+import es.safareyes.swapcloset.exception.RecursoNoEncontradoException;
+import es.safareyes.swapcloset.repositorios.PerfilRepository;
+import es.safareyes.swapcloset.repositorios.EstilosRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,11 +21,13 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class PerfilEscrituraService {
+public class PerfilEscrituraService implements PerfilEscrituraServiceImpl {
 
     private final PerfilRepository perfilRepository;
     private final EstilosRepository estilosRepository;
+    private final PerfilMapper perfilMapper;
 
+    @Override
     @Transactional
     public PerfilResponse actualizarMiPerfil(
             Integer perfilId,
@@ -32,8 +36,6 @@ public class PerfilEscrituraService {
         Perfil perfil = perfilRepository.findById(perfilId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe el perfil " + perfilId));
-
-        PerfilMapper.actualizar(request, perfil);
 
         if (request.idsEstilos() != null) {
 
@@ -48,10 +50,10 @@ public class PerfilEscrituraService {
             perfil.setEstilos(new HashSet<>(estilos));
         }
 
-        Perfil guardado = perfilRepository.save(perfil);
+        perfilMapper.actualizar(request, perfil);
 
         log.info("Perfil {} actualizado", perfilId);
 
-        return PerfilMapper.toResponse(guardado);
+        return perfilMapper.toResponse(perfil);
     }
 }

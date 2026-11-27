@@ -14,10 +14,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CategoriaConsultaController {
 
-    private final PrendaConsultaService service;
+    private final PrendaConsultaService prendaConsultaService;
 
     @GetMapping
     public List<CategoriaResponse> listar() {
-        return service.categorias();
+        return prendaConsultaService.categorias();
     }
 }

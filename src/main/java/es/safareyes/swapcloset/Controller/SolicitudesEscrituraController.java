@@ -1,13 +1,19 @@
 package es.safareyes.swapcloset.Controller;
 
-import es.safareyes.swapcloset.Service.*;
+import es.safareyes.swapcloset.Service.SolicitudesEscrituraService;
+import es.safareyes.swapcloset.Service.MensajesEscrituraService;
+import es.safareyes.swapcloset.Service.ValoracionesEscrituraService;
+
 import es.safareyes.swapcloset.dto.Request.*;
 import es.safareyes.swapcloset.dto.Response.*;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -15,6 +21,7 @@ import java.net.URI;
 @RestController
 @RequestMapping("/api/v1/solicitudes")
 @RequiredArgsConstructor
+@Validated
 public class SolicitudesEscrituraController {
 
     private final SolicitudesEscrituraService solicitudesService;
@@ -23,7 +30,11 @@ public class SolicitudesEscrituraController {
 
     @PostMapping
     public ResponseEntity<SolicitudResponse> crear(
-            @RequestParam Integer perfilId,
+
+            @RequestParam
+            @Positive(message = "El identificador del perfil debe ser positivo")
+            Integer perfilId,
+
             @Valid @RequestBody SolicitudCrearRequest request) {
 
         SolicitudResponse respuesta =
@@ -37,18 +48,33 @@ public class SolicitudesEscrituraController {
 
     @PatchMapping("/{id}/estado")
     public ResponseEntity<SolicitudResponse> cambiarEstado(
-            @PathVariable Integer id,
-            @RequestParam Integer perfilId,
+
+            @PathVariable
+            @Positive(message = "El identificador de la solicitud debe ser positivo")
+            Integer id,
+
+            @RequestParam
+            @Positive(message = "El identificador del perfil debe ser positivo")
+            Integer perfilId,
+
             @Valid @RequestBody SolicitudEstadoRequest request) {
 
         return ResponseEntity.ok(
-                solicitudesService.cambiarEstado(id, perfilId, request));
+                solicitudesService.cambiarEstado(id, perfilId, request)
+        );
     }
 
     @PostMapping("/{id}/mensajes")
     public ResponseEntity<MensajeResponse> enviarMensaje(
-            @PathVariable Integer id,
-            @RequestParam Integer perfilId,
+
+            @PathVariable
+            @Positive(message = "El identificador de la solicitud debe ser positivo")
+            Integer id,
+
+            @RequestParam
+            @Positive(message = "El identificador del perfil debe ser positivo")
+            Integer perfilId,
+
             @Valid @RequestBody MensajeCrearRequest request) {
 
         MensajeResponse respuesta =
@@ -63,8 +89,15 @@ public class SolicitudesEscrituraController {
 
     @PostMapping("/{id}/valoraciones")
     public ResponseEntity<ValoracionResponse> valorar(
-            @PathVariable Integer id,
-            @RequestParam Integer perfilId,
+
+            @PathVariable
+            @Positive(message = "El identificador de la solicitud debe ser positivo")
+            Integer id,
+
+            @RequestParam
+            @Positive(message = "El identificador del perfil debe ser positivo")
+            Integer perfilId,
+
             @Valid @RequestBody ValoracionCrearRequest request) {
 
         ValoracionResponse respuesta =

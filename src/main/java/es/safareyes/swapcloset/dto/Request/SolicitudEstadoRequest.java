@@ -4,5 +4,8 @@ import es.safareyes.swapcloset.Modelos.EstadoSolicitud;
 import jakarta.validation.constraints.NotNull;
 
 public record SolicitudEstadoRequest(
-        @NotNull EstadoSolicitud estado
+
+        @NotNull(message = "El estado de la solicitud es obligatorio")
+        EstadoSolicitud estado
+
 ) {}

@@ -1,10 +1,12 @@
+
 package es.safareyes.swapcloset.dto.Response;
 
 import java.util.List;
 
 public record PerfilPublicoResponse(
-        PerfilResponse perfil,
+        PerfilPublicoDatosResponse perfil,
         Double reputacion,
         Long totalValoraciones,
         List<PrendaResponse> prendas
+
 ) {}

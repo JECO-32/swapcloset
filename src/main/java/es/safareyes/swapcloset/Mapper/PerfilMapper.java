@@ -1,9 +1,11 @@
+
 package es.safareyes.swapcloset.Mapper;
 
 import es.safareyes.swapcloset.Modelos.Estilos;
 import es.safareyes.swapcloset.Modelos.Perfil;
 import es.safareyes.swapcloset.dto.Request.PerfilActualizarRequest;
 import es.safareyes.swapcloset.dto.Response.PerfilResponse;
+import es.safareyes.swapcloset.dto.Response.PerfilPublicoDatosResponse;
 
 import org.mapstruct.*;
 
@@ -16,12 +18,16 @@ public interface PerfilMapper {
     @Mapping(target = "username", source = "usuario.username")
     PerfilResponse toResponse(Perfil perfil);
 
+    @Mapping(target = "username", source = "usuario.username")
+    PerfilPublicoDatosResponse toPublicoResponse(Perfil perfil);
+
     List<PerfilResponse> toResponseList(List<Perfil> perfiles);
 
     default String estiloToString(Estilos estilo) {
         if (estilo == null) {
             return null;
         }
+
         return estilo.getNombre();
     }
 

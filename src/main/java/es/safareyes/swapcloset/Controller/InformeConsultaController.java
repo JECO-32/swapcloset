@@ -5,6 +5,7 @@ import es.safareyes.swapcloset.dto.Response.ActividadMesResponse;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -15,13 +16,19 @@ import java.util.List;
 @RequiredArgsConstructor
 public class InformeConsultaController {
 
-    private final InformeConsultaService service;
+    private final InformeConsultaService informeConsultaService;
 
     @GetMapping("/actividad")
     public List<ActividadMesResponse> actividad(
-            @RequestParam LocalDateTime desde,
-            @RequestParam LocalDateTime hasta) {
 
-        return service.actividad(desde, hasta);
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime desde,
+
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime hasta) {
+
+        return informeConsultaService.actividad(desde, hasta);
     }
 }
