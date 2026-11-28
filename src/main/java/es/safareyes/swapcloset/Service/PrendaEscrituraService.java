@@ -16,7 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class PrendaEscrituraService {
+@Transactional(readOnly = true)
+public class PrendaEscrituraService implements PrendaEscrituraServiceImpl {
 
     private final PrendaRepository prendaRepository;
     private final PerfilRepository perfilRepository;
@@ -24,6 +25,7 @@ public class PrendaEscrituraService {
     private final SolicitudesRepository solicitudesRepository;
     private final PrendaMapper prendaMapper;
 
+    @Override
     @Transactional
     public PrendaResponse crear(
             Integer perfilId,
@@ -56,6 +58,7 @@ public class PrendaEscrituraService {
         return prendaMapper.toResponse(guardada);
     }
 
+    @Override
     @Transactional
     public PrendaResponse actualizar(
             Integer id,
@@ -101,6 +104,7 @@ public class PrendaEscrituraService {
         return prendaMapper.toResponse(guardada);
     }
 
+    @Override
     @Transactional
     public void retirar(Integer id, Integer perfilId) {
 
@@ -114,7 +118,6 @@ public class PrendaEscrituraService {
         }
 
         if (prenda.getEstadoPrenda() == EstadoPrenda.RETIRADA) {
-
             throw new ConflictoException(
                     "La prenda ya esta retirada");
         }

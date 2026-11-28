@@ -17,7 +17,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class UsuarioConsultaService {
+public class UsuarioConsultaService implements UsuarioConsultaServiceImpl {
 
     private final PerfilRepository perfilRepository;
     private final PrendaRepository prendaRepository;
@@ -25,6 +25,7 @@ public class UsuarioConsultaService {
     private final PerfilMapper perfilMapper;
     private final PrendaMapper prendaMapper;
 
+    @Override
     public PerfilPublicoResponse detalle(Integer id) {
 
         Perfil perfil = perfilRepository.findById(id)
@@ -52,9 +53,11 @@ public class UsuarioConsultaService {
         );
     }
 
+    @Override
     public List<PerfilPublicoResponse> afines(Integer perfilId) {
 
         if (!perfilRepository.existsById(perfilId)) {
+
             throw new RecursoNoEncontradoException(
                     "No existe el perfil " + perfilId);
         }

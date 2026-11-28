@@ -18,13 +18,15 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class MensajesEscrituraService {
+@Transactional(readOnly = true)
+public class MensajesEscrituraService implements MensajesEscrituraServiceImpl {
 
     private final SolicitudesRepository solicitudesRepository;
     private final PerfilRepository perfilRepository;
     private final MensajesRepository mensajesRepository;
     private final MensajeMapper mensajeMapper;
 
+    @Override
     @Transactional
     public MensajeResponse enviar(
             Integer solicitudId,
@@ -42,17 +44,22 @@ public class MensajesEscrituraService {
         boolean solicitante = solicitud.getSolicitante()
                 .getId().equals(perfilId);
 
-        boolean propietario = solicitud.getPrendaSolicitada()
-                .getPerfil().getId().equals(perfilId);
+        boolean propietario;
 
-        boolean propietarioOriginal =
-                solicitud.getTipoSolicitud() == TipoSolicitud.INTERCAMBIO
-                        && solicitud.getEstado() == EstadoSolicitud.FINALIZADA
-                        && solicitud.getPrendaOfrecida() != null
-                        && solicitud.getPrendaOfrecida().getPerfil()
-                        .getId().equals(perfilId);
+        if (solicitud.getTipoSolicitud() == TipoSolicitud.INTERCAMBIO
+                && solicitud.getEstado() == EstadoSolicitud.FINALIZADA) {
 
-        if (!solicitante && !propietario && !propietarioOriginal) {
+            propietario = solicitud.getPrendaOfrecida() != null
+                    && solicitud.getPrendaOfrecida().getPerfil()
+                    .getId().equals(perfilId);
+
+        } else {
+
+            propietario = solicitud.getPrendaSolicitada()
+                    .getPerfil().getId().equals(perfilId);
+        }
+
+        if (!solicitante && !propietario) {
             throw new ReglaNegocioException(
                     "No participas en esta solicitud");
         }

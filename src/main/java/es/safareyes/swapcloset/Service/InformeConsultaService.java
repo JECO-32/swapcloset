@@ -15,12 +15,13 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
-public class InformeConsultaService {
+@Transactional(readOnly = true)
+public class InformeConsultaService implements InformeConsultaServiceImpl {
 
     private final PrendaRepository prendaRepository;
     private final SolicitudesRepository solicitudesRepository;
 
-    @Transactional(readOnly = true)
+    @Override
     public List<ActividadMesResponse> actividad(
             LocalDateTime desde,
             LocalDateTime hasta) {

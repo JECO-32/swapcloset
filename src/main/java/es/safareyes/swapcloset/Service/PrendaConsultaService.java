@@ -23,14 +23,15 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class PrendaConsultaService {
+@Transactional(readOnly = true)
+public class PrendaConsultaService implements PrendaConsultaServiceImpl {
 
     private final PrendaRepository prendaRepository;
     private final CategoriaRepository categoriaRepository;
     private final ValoracionesRepository valoracionesRepository;
     private final PrendaMapper prendaMapper;
 
-    @Transactional(readOnly = true)
+    @Override
     public Page<PrendaResponse> buscar(
             Integer idCategoria,
             String talla,
@@ -94,7 +95,8 @@ public class PrendaConsultaService {
 
             if (texto != null && !texto.isBlank()) {
 
-                String busqueda = "%" + texto.trim().toLowerCase() + "%";
+                String busqueda =
+                        "%" + texto.trim().toLowerCase() + "%";
 
                 condiciones.add(cb.or(
                         cb.like(
@@ -126,7 +128,7 @@ public class PrendaConsultaService {
                 .map(prendaMapper::toResponse);
     }
 
-    @Transactional(readOnly = true)
+    @Override
     public PrendaDetalleResponse detalle(Integer id) {
 
         Prenda prenda = prendaRepository.findConRelacionesById(id)
@@ -183,7 +185,7 @@ public class PrendaConsultaService {
         );
     }
 
-    @Transactional(readOnly = true)
+    @Override
     public List<CategoriaResponse> categorias() {
 
         return categoriaRepository.categoriasConNumeroDisponibles()

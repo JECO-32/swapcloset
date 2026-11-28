@@ -16,13 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ValoracionesEscrituraService {
+@Transactional(readOnly = true)
+public class ValoracionesEscrituraService implements ValoracionesEscrituraServiceImpl {
 
     private final SolicitudesRepository solicitudesRepository;
     private final PerfilRepository perfilRepository;
     private final ValoracionesRepository valoracionesRepository;
     private final ValoracionMapper valoracionMapper;
 
+    @Override
     @Transactional
     public ValoracionResponse valorar(
             Integer solicitudId,
@@ -34,6 +36,7 @@ public class ValoracionesEscrituraService {
                         "No existe la solicitud"));
 
         if (solicitud.getEstado() != EstadoSolicitud.FINALIZADA) {
+
             throw new ReglaNegocioException(
                     "La solicitud debe estar finalizada");
         }
@@ -42,14 +45,8 @@ public class ValoracionesEscrituraService {
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe el perfil"));
 
-        if (valoracionesRepository.existsBySolicitudIdAndAutorId(
-                solicitudId, perfilId)) {
-
-            throw new ConflictoException(
-                    "Ya has valorado esta solicitud");
-        }
-
         Perfil solicitante = solicitud.getSolicitante();
+
         Perfil otraPersona;
 
         if (solicitud.getTipoSolicitud() == TipoSolicitud.INTERCAMBIO) {
@@ -57,6 +54,7 @@ public class ValoracionesEscrituraService {
             Prenda ofrecida = solicitud.getPrendaOfrecida();
 
             if (ofrecida == null) {
+
                 throw new ReglaNegocioException(
                         "No existe la prenda ofrecida");
             }
@@ -68,6 +66,7 @@ public class ValoracionesEscrituraService {
             otraPersona = solicitud.getPrendaSolicitada().getPerfil();
 
         } else {
+
             throw new ReglaNegocioException(
                     "Tipo de solicitud no valido");
         }
@@ -83,13 +82,22 @@ public class ValoracionesEscrituraService {
             valorado = solicitante;
 
         } else {
+
             throw new ReglaNegocioException(
                     "No participas en esta solicitud");
         }
 
         if (valorado.getId().equals(perfilId)) {
+
             throw new ReglaNegocioException(
                     "No puedes valorarte a ti mismo");
+        }
+
+        if (valoracionesRepository.existsBySolicitudIdAndAutorId(
+                solicitudId, perfilId)) {
+
+            throw new ConflictoException(
+                    "Ya has valorado esta solicitud");
         }
 
         Valoraciones valoracion = Valoraciones.builder()

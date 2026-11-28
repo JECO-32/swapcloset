@@ -16,7 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class SolicitudesConsultaService {
+@Transactional(readOnly = true)
+public class SolicitudesConsultaService implements SolicitudesConsultaServiceImpl {
 
     private final SolicitudesRepository solicitudesRepository;
     private final MensajesRepository mensajesRepository;
@@ -24,7 +25,7 @@ public class SolicitudesConsultaService {
     private final SolicitudMapper solicitudMapper;
     private final MensajeMapper mensajeMapper;
 
-    @Transactional(readOnly = true)
+    @Override
     public Page<SolicitudResponse> bandeja(
             Integer perfilId,
             String bandeja,
@@ -54,6 +55,7 @@ public class SolicitudesConsultaService {
                     perfilId, estado, pageable);
 
         } else {
+
             throw new ReglaNegocioException(
                     "La bandeja debe ser enviadas o recibidas");
         }
@@ -61,7 +63,7 @@ public class SolicitudesConsultaService {
         return resultado.map(solicitudMapper::toResponse);
     }
 
-    @Transactional(readOnly = true)
+    @Override
     public Page<MensajeResponse> mensajes(
             Integer solicitudId,
             Integer perfilId,
@@ -79,18 +81,23 @@ public class SolicitudesConsultaService {
         boolean esSolicitante =
                 solicitud.getSolicitante().getId().equals(perfilId);
 
-        boolean esPropietario =
-                solicitud.getPrendaSolicitada()
-                        .getPerfil().getId().equals(perfilId);
+        boolean esPropietario;
 
-        boolean esPropietarioOriginal =
-                solicitud.getTipoSolicitud() == TipoSolicitud.INTERCAMBIO
-                        && solicitud.getEstado() == EstadoSolicitud.FINALIZADA
-                        && solicitud.getPrendaOfrecida() != null
-                        && solicitud.getPrendaOfrecida()
-                        .getPerfil().getId().equals(perfilId);
+        if (solicitud.getTipoSolicitud() == TipoSolicitud.INTERCAMBIO
+                && solicitud.getEstado() == EstadoSolicitud.FINALIZADA) {
 
-        if (!esSolicitante && !esPropietario && !esPropietarioOriginal) {
+            esPropietario = solicitud.getPrendaOfrecida() != null
+                    && solicitud.getPrendaOfrecida()
+                    .getPerfil().getId().equals(perfilId);
+
+        } else {
+
+            esPropietario = solicitud.getPrendaSolicitada()
+                    .getPerfil().getId().equals(perfilId);
+        }
+
+        if (!esSolicitante && !esPropietario) {
+
             throw new ReglaNegocioException(
                     "No participas en esta solicitud");
         }

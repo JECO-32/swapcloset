@@ -21,6 +21,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@Transactional(readOnly = true)
 public class PerfilEscrituraService implements PerfilEscrituraServiceImpl {
 
     private final PerfilRepository perfilRepository;
