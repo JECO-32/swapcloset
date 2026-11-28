@@ -42,20 +42,25 @@ public class Prenda {
     private String talla;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "estado_conservacion", nullable = false, length = 30)
+    @Column(name = "estado_conservacion",
+            nullable = false, length = 30)
     private EstadoConservacion estadoConservacion;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "estado_prenda", nullable = false, length = 30)
-    private EstadoPrenda estadoPrenda;
+    @Column(name = "estado_prenda",
+            nullable = false, length = 30)
+    @Builder.Default
+    private EstadoPrenda estadoPrenda = EstadoPrenda.BORRADOR;
 
     @Column(name = "permite_prestamo", nullable = false)
-    private Boolean permitePrestamo;
+    @Builder.Default
+    private Boolean permitePrestamo = false;
 
     @Column(name = "permite_intercambio", nullable = false)
-    private Boolean permiteIntercambio;
+    @Builder.Default
+    private Boolean permiteIntercambio = false;
 
-    @Column(name = "fecha_publicacion", nullable = false, updatable = false)
+    @Column(name = "fecha_publicacion", nullable = false)
     private LocalDateTime fechaPublicacion;
 
     @OneToMany(mappedBy = "prenda", fetch = FetchType.LAZY)
@@ -64,7 +69,21 @@ public class Prenda {
 
     @PrePersist
     public void antesDeGuardar() {
-        if (fechaPublicacion == null) fechaPublicacion = LocalDateTime.now();
-        if (estadoPrenda == null) estadoPrenda = EstadoPrenda.BORRADOR;
+
+        if (fechaPublicacion == null) {
+            fechaPublicacion = LocalDateTime.now();
+        }
+
+        if (estadoPrenda == null) {
+            estadoPrenda = EstadoPrenda.BORRADOR;
+        }
+
+        if (permitePrestamo == null) {
+            permitePrestamo = false;
+        }
+
+        if (permiteIntercambio == null) {
+            permiteIntercambio = false;
+        }
     }
 }
