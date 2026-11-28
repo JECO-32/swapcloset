@@ -1,3 +1,4 @@
+
 package es.safareyes.swapcloset;
 
 import es.safareyes.swapcloset.Modelos.*;
@@ -15,10 +16,12 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@AutoConfigureTestDatabase(
+        replace = AutoConfigureTestDatabase.Replace.NONE)
 class MensajesRepositoryTest extends BaseRepositoryTest {
 
-    @Autowired private MensajesRepository mensajesRepository;
+    @Autowired
+    private MensajesRepository mensajesRepository;
 
     @Test
     void conversacionPaginadaYOrdenada() {
@@ -26,55 +29,111 @@ class MensajesRepositoryTest extends BaseRepositoryTest {
         Perfil duenio = crearPerfil("mensaje_duenio");
         Perfil autor = crearPerfil("mensaje_autor");
         Categoria categoria = crearCategoria("Mensajes");
-        Prenda prenda = crearPrenda(duenio, categoria, "Camisa", EstadoPrenda.DISPONIBLE);
-        Solicitudes solicitud = crearSolicitud(autor, prenda,
-                TipoSolicitud.INTERCAMBIO, EstadoSolicitud.PENDIENTE);
+
+        Prenda prenda = crearPrenda(
+                duenio, categoria, "Camisa",
+                EstadoPrenda.DISPONIBLE
+        );
+
+        Solicitudes solicitud = crearSolicitud(
+                autor, prenda,
+                TipoSolicitud.INTERCAMBIO,
+                EstadoSolicitud.PENDIENTE
+        );
 
         LocalDateTime ahora = LocalDateTime.now();
 
-        mensajesRepository.save(Mensajes.builder()
-                .solicitud(solicitud).autor(autor)
-                .contenido("Segundo").enviadoEn(ahora).build());
+        mensajesRepository.save(
+                Mensajes.builder()
+                        .solicitud(solicitud)
+                        .autor(autor)
+                        .contenido("Segundo")
+                        .enviadoEn(ahora)
+                        .build()
+        );
 
-        mensajesRepository.save(Mensajes.builder()
-                .solicitud(solicitud).autor(autor)
-                .contenido("Primero").enviadoEn(ahora.minusMinutes(5)).build());
+        mensajesRepository.save(
+                Mensajes.builder()
+                        .solicitud(solicitud)
+                        .autor(autor)
+                        .contenido("Primero")
+                        .enviadoEn(ahora.minusMinutes(5))
+                        .build()
+        );
 
         em.flush();
+        em.clear();
 
-        Page<Mensajes> pagina = mensajesRepository.findBySolicitudIdOrderByEnviadoEnAsc(
-                solicitud.getId(), PageRequest.of(0, 10));
+        Page<Mensajes> primeraPagina =
+                mensajesRepository.findBySolicitudIdOrderByEnviadoEnAsc(
+                        solicitud.getId(),
+                        PageRequest.of(0, 1)
+                );
 
-        assertThat(pagina.getContent())
+        Page<Mensajes> segundaPagina =
+                mensajesRepository.findBySolicitudIdOrderByEnviadoEnAsc(
+                        solicitud.getId(),
+                        PageRequest.of(1, 1)
+                );
+
+        assertThat(primeraPagina.getContent())
                 .extracting(Mensajes::getContenido)
-                .containsExactly("Primero", "Segundo");
+                .containsExactly("Primero");
+
+        assertThat(segundaPagina.getContent())
+                .extracting(Mensajes::getContenido)
+                .containsExactly("Segundo");
+
+        assertThat(primeraPagina.getTotalElements())
+                .isEqualTo(2L);
+
+        assertThat(primeraPagina.getTotalPages())
+                .isEqualTo(2);
     }
 
     @Test
-    void postEnviarMensaje() {
+    void guardarMensaje() {
 
         Perfil duenio = crearPerfil("mensaje_duenio");
         Perfil autor = crearPerfil("mensaje_autor");
         Categoria categoria = crearCategoria("Mensajes");
-        Prenda prenda = crearPrenda(duenio, categoria, "Chaqueta", EstadoPrenda.DISPONIBLE);
-        Solicitudes solicitud = crearSolicitud(autor, prenda,
-                TipoSolicitud.INTERCAMBIO, EstadoSolicitud.PENDIENTE);
 
-        Mensajes mensaje = mensajesRepository.save(Mensajes.builder()
-                .solicitud(solicitud)
-                .autor(autor)
-                .contenido("Hola, me interesa tu chaqueta")
-                .build());
+        Prenda prenda = crearPrenda(
+                duenio, categoria, "Chaqueta",
+                EstadoPrenda.DISPONIBLE
+        );
+
+        Solicitudes solicitud = crearSolicitud(
+                autor, prenda,
+                TipoSolicitud.INTERCAMBIO,
+                EstadoSolicitud.PENDIENTE
+        );
+
+        Mensajes mensaje = mensajesRepository.save(
+                Mensajes.builder()
+                        .solicitud(solicitud)
+                        .autor(autor)
+                        .contenido("Hola, me interesa tu chaqueta")
+                        .build()
+        );
 
         Integer id = mensaje.getId();
 
         em.flush();
         em.clear();
 
-        Mensajes resultado = mensajesRepository.findById(id).orElseThrow();
+        Mensajes resultado = mensajesRepository
+                .findById(id).orElseThrow();
 
-        assertThat(resultado.getContenido()).isEqualTo("Hola, me interesa tu chaqueta");
+        assertThat(resultado.getContenido())
+                .isEqualTo("Hola, me interesa tu chaqueta");
+
         assertThat(resultado.getEnviadoEn()).isNotNull();
-        assertThat(resultado.getId()).isNotNull();
+
+        assertThat(resultado.getAutor().getId())
+                .isEqualTo(autor.getId());
+
+        assertThat(resultado.getSolicitud().getId())
+                .isEqualTo(solicitud.getId());
     }
 }
